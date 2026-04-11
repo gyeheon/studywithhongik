@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { focusManager } from '../utils/focusManager';
-import { LogOut, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LogOut, Info, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { io } from 'socket.io-client';
 
 const SERVER_URL = import.meta.env.PROD ? window.location.origin : 'http://localhost:3000';
@@ -143,7 +143,7 @@ export default function SpaceRoom({ user, onLogout }) {
             <div style={{ fontSize: '0.9rem', marginBottom: '8px', color: '#88d3ce', fontWeight: 'bold' }}>
               🔥 {activeCount}명이 함께 공부 중
             </div>
-            <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '8px' }}>
+            <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
               <input 
                 type="text" 
                 value={messageText}
@@ -151,10 +151,24 @@ export default function SpaceRoom({ user, onLogout }) {
                 maxLength={30}
                 placeholder="간단한 외침 (30자)"
                 className="space-input"
-                style={{ margin: 0, padding: '8px', fontSize: '0.85rem' }}
+                style={{ margin: 0, padding: '0 10px', fontSize: '0.8rem', height: '32px' }}
               />
-              <button type="submit" className="space-button" style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}>
-                전송
+              <button 
+                type="submit" 
+                className="space-button" 
+                style={{ 
+                  margin: 0, 
+                  width: '36px', 
+                  height: '32px', 
+                  padding: 0, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  opacity: messageText.trim() ? 1 : 0.5
+                }}
+                disabled={!messageText.trim()}
+              >
+                <Send size={14} style={{ marginLeft: '-2px' }} />
               </button>
             </form>
           </div>

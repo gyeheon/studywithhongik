@@ -33,8 +33,9 @@ class FocusManager {
   }
 
   handleVisibility = () => {
-    if (document.hidden) {
-      this.triggerDistracted();
+    if (document.visibilityState === 'hidden') {
+      clearTimeout(this.distractedTimeout);
+      this.setStatus('distracted');
     } else {
       this.triggerFocused();
     }

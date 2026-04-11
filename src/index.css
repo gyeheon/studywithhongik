@@ -150,8 +150,8 @@ body, html, #root {
 }
 
 .status-distracted {
-  opacity: 0.6;
-  filter: hue-rotate(180deg);
+  opacity: 0.45;
+  filter: brightness(0.75) grayscale(20%) hue-rotate(180deg);
 }
 
 .status-distracted .avatar-bubble {
