@@ -1,0 +1,91 @@
+import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.use(cors());
+
+// Serve static frontend files from 'dist' directory
+const distPath = path.join(__dirname, '../dist');
+app.use(express.static(distPath));
+
+// Fallback to index.html for React Router
+app.get('*', (req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+const server = createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*', 
+    methods: ['GET', 'POST']
+  }
+});
+
+// Using an object to store users by USER ID (not socket ID) 
+// to prevent duplicates from multiple tabs
+const users = {};
+
+io.on('connection', (socket) => {
+  console.log('connected:', socket.id);
+
+  socket.on('join', (userData) => {
+    const userId = userData.id; // Unique ID from localStorage
+    socket.userId = userId; // Associate this socket with the user ID
+
+    if (!users[userId]) {
+      // New user
+      users[userId] = {
+        ...userData,
+        status: 'focused', 
+        x: Math.random() * 80 + 10, 
+        y: Math.random() * 70 + 10,
+        delay: Math.random() * 5,
+        duration: Math.random() * 2 + 3,
+        sockets: [socket.id] // Keep track of multiple tabs
+      };
+    } else {
+      // Same user opened another tab
+      users[userId].sockets.push(socket.id);
+      // Update nickname/dept in case they changed it
+      users[userId].nickname = userData.nickname;
+      users[userId].department = userData.department;
+    }
+    
+    io.emit('users', Object.values(users));
+  });
+
+  socket.on('updateStatus', (status) => {
+    const userId = socket.userId;
+    if (userId && users[userId]) {
+      users[userId].status = status;
+      io.emit('users', Object.values(users));
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('disconnected:', socket.id);
+    const userId = socket.userId;
+    if (userId && users[userId]) {
+      // Remove this specific tab
+      users[userId].sockets = users[userId].sockets.filter(id => id !== socket.id);
+      
+      // If no tabs remain open for this user, delete the user entirely
+      if (users[userId].sockets.length === 0) {
+        delete users[userId];
+        io.emit('users', Object.values(users));
+      }
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
