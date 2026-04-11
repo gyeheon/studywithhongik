@@ -11,6 +11,17 @@ export default function SpaceRoom({ user, onLogout }) {
   const [isPanelOpen, setIsPanelOpen] = useState(true);
   const [socket, setSocket] = useState(null);
   const [users, setUsers] = useState([]);
+  const [messageText, setMessageText] = useState('');
+
+  const activeCount = users.filter(u => u.status === 'focused').length;
+
+  const handleSendMessage = (e) => {
+    e.preventDefault();
+    if (messageText.trim() && socket) {
+      socket.emit('sendMessage', messageText);
+      setMessageText('');
+    }
+  };
 
   // Socket connection & listeners
   useEffect(() => {
@@ -91,7 +102,7 @@ export default function SpaceRoom({ user, onLogout }) {
       {/* Header / Config Panel */}
       <div className="glass-panel" style={{
         position: 'absolute', top: '20px', left: '20px',
-        padding: '1.5rem', width: '300px', zIndex: 10,
+        padding: '1.5rem', width: '300px', maxWidth: 'calc(100vw - 40px)', zIndex: 10,
         opacity: isPanelOpen ? 1 : 0,
         pointerEvents: isPanelOpen ? 'auto' : 'none',
         transform: isPanelOpen ? 'translateX(0)' : 'translateX(-50px)',
@@ -127,6 +138,26 @@ export default function SpaceRoom({ user, onLogout }) {
                 status === 'idle' ? '💤 자리 비움' : '⚠️ 딴짓 중'}
             </span>
           </div>
+
+          <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ fontSize: '0.9rem', marginBottom: '8px', color: '#88d3ce', fontWeight: 'bold' }}>
+              🔥 {activeCount}명이 함께 공부 중
+            </div>
+            <form onSubmit={handleSendMessage} style={{ display: 'flex', gap: '8px' }}>
+              <input 
+                type="text" 
+                value={messageText}
+                onChange={e => setMessageText(e.target.value)}
+                maxLength={30}
+                placeholder="간단한 외침 (30자)"
+                className="space-input"
+                style={{ margin: 0, padding: '8px', fontSize: '0.85rem' }}
+              />
+              <button type="submit" className="space-button" style={{ width: 'auto', padding: '8px 12px', fontSize: '0.85rem' }}>
+                전송
+              </button>
+            </form>
+          </div>
         </div>
       </div>
 
@@ -153,6 +184,11 @@ export default function SpaceRoom({ user, onLogout }) {
             animation: `float ${u.duration}s ease-in-out infinite alternate ${u.delay}s`,
             zIndex: isMe ? 5 : 1
           }}>
+            {u.message && (
+              <div className="speech-bubble">
+                {u.message}
+              </div>
+            )}
             <div className="department-badge">{u.department} {isMe ? '(ME)' : ''}</div>
             <div className="avatar-bubble" style={{ width: bubbleSize, height: bubbleSize, fontSize: fontSize }}>
               {u.nickname.charAt(0)}

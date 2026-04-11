@@ -28,9 +28,10 @@ const io = new Server(server, {
   }
 });
 
-// Using an object to store users by USER ID (not socket ID) 
-// to prevent duplicates from multiple tabs
+// Using an object to store users by USER ID
 const users = {};
+// Store message timeouts separately so they aren't broadcasted to clients
+const timeouts = {};
 
 io.on('connection', (socket) => {
   console.log('connected:', socket.id);
@@ -66,6 +67,26 @@ io.on('connection', (socket) => {
     if (userId && users[userId]) {
       users[userId].status = status;
       io.emit('users', Object.values(users));
+    }
+  });
+
+  socket.on('sendMessage', (msg) => {
+    const userId = socket.userId;
+    if (userId && users[userId] && msg.trim()) {
+      users[userId].message = msg.substring(0, 30); // Max 30 chars
+      io.emit('users', Object.values(users));
+      
+      if (timeouts[userId]) {
+        clearTimeout(timeouts[userId]);
+      }
+      
+      timeouts[userId] = setTimeout(() => {
+        if (users[userId]) {
+          delete users[userId].message;
+          io.emit('users', Object.values(users));
+        }
+        delete timeouts[userId];
+      }, 5000);
     }
   });
 

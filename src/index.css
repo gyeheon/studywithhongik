@@ -17,7 +17,7 @@ body, html, #root {
   margin: 0;
   padding: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh; /* dvh fixes mobile browser address bar issues */
   overflow: hidden; /* Prevent scrolling in space */
 }
 
@@ -60,6 +60,7 @@ body, html, #root {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
   padding: 2rem;
+  box-sizing: border-box; /* Fixes width issue on mobile */
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
 }
 
@@ -177,4 +178,40 @@ body, html, #root {
   margin-bottom: 2px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+/* Speech Bubble */
+.speech-bubble {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1a1a2e;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: 150px;
+  word-break: keep-all;
+  text-align: center;
+  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.95) transparent transparent transparent;
+}
+
+@keyframes popIn {
+  from { transform: scale(0.5) translateY(10px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
 }
