@@ -20,6 +20,7 @@ export default function SpaceRoom({ user, onLogout }) {
     newSocket.on('connect', () => {
       // Send our initial user data to server
       newSocket.emit('join', {
+        id: user.id,
         nickname: user.nickname,
         department: user.department
       });
