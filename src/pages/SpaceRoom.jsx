@@ -4,7 +4,7 @@ import { LogOut, Info, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { io } from 'socket.io-client';
 
 const SERVER_URL = import.meta.env.PROD ? window.location.origin : 'http://localhost:3000';
-const APP_VERSION = '1.0.0'; // Should match package.json
+const APP_VERSION = '1.0.1'; // Should match package.json
 
 
 export default function SpaceRoom({ user, onLogout, onUpdateUser }) {

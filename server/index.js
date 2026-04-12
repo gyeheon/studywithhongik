@@ -41,7 +41,7 @@ io.on('connection', (socket) => {
   console.log('connected:', socket.id);
 
   socket.on('join', (userData) => {
-    const APP_VERSION = '1.0.0'; // Must match package.json
+    const APP_VERSION = '1.0.1'; // Must match package.json
     if (userData.version !== APP_VERSION) {
       socket.emit('versionMismatch', { current: APP_VERSION });
       return;
