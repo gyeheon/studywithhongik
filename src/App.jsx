@@ -24,6 +24,14 @@ function App() {
     focusManager.stop();
   };
 
+  const handleUpdateUser = (updates) => {
+    setUser(prev => {
+      const newUser = { ...prev, ...updates };
+      localStorage.setItem('hongik_study_user', JSON.stringify(newUser));
+      return newUser;
+    });
+  };
+
   useEffect(() => {
     if (user) {
       focusManager.start();
@@ -43,7 +51,7 @@ function App() {
         />
         <Route 
           path="/space" 
-          element={user ? <SpaceRoom user={user} onLogout={handleLogout} /> : <Navigate to="/" />} 
+          element={user ? <SpaceRoom user={user} onLogout={handleLogout} onUpdateUser={handleUpdateUser} /> : <Navigate to="/" />} 
         />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

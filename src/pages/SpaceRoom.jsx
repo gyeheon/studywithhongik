@@ -7,7 +7,7 @@ const SERVER_URL = import.meta.env.PROD ? window.location.origin : 'http://local
 const APP_VERSION = '1.0.0'; // Should match package.json
 
 
-export default function SpaceRoom({ user, onLogout }) {
+export default function SpaceRoom({ user, onLogout, onUpdateUser }) {
   const [status, setStatus] = useState(focusManager.getStatus());
   const [timePassed, setTimePassed] = useState(0);
   const [isPanelOpen, setIsPanelOpen] = useState(true);
@@ -45,6 +45,7 @@ export default function SpaceRoom({ user, onLogout }) {
         id: user.id,
         nickname: user.nickname,
         department: user.department,
+        statusMsg: user.statusMsg,
         version: APP_VERSION
       });
     });
@@ -118,7 +119,7 @@ export default function SpaceRoom({ user, onLogout }) {
     if (socket) {
       socket.emit('adminAuth', adminPwInput, (ok) => {
         if (ok) { setIsAdmin(true); setAdminPwInput(''); }
-        else { alert('비밀번호가 지세요!'); }
+        else { alert('비밀번호가 틀렸습니다!'); }
       });
     }
   };
@@ -207,8 +208,10 @@ export default function SpaceRoom({ user, onLogout }) {
             className="space-input"
             value={myStatusMsg}
             onChange={(e) => {
-              setMyStatusMsg(e.target.value);
-              if (socket) socket.emit('updateStatusMsg', e.target.value);
+              const val = e.target.value;
+              setMyStatusMsg(val);
+              if (socket) socket.emit('updateStatusMsg', val);
+              if (onUpdateUser) onUpdateUser({ statusMsg: val });
             }}
             placeholder="상태 메시지를 입력하세요"
             style={{ margin: 0, padding: '6px 10px', fontSize: '0.75rem', height: '28px', background: 'rgba(255,255,255,0.05)' }}

@@ -34,6 +34,8 @@ const users = {};
 const timeouts = {};
 // Track authenticated admin sockets
 const adminSockets = new Set();
+// Current global announcement
+let currentAnnouncement = '';
 
 io.on('connection', (socket) => {
   console.log('connected:', socket.id);
@@ -89,6 +91,11 @@ io.on('connection', (socket) => {
     }
     
     io.emit('users', Object.values(users));
+
+    // Send the current announcement to the newly joined user
+    if (currentAnnouncement) {
+      socket.emit('announcement', currentAnnouncement);
+    }
   });
 
   socket.on('updateStatus', (status) => {
@@ -118,8 +125,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('announce', (text) => {
-    if (adminSockets.has(socket.id) && text && text.trim()) {
-      io.emit('announcement', text.trim().substring(0, 100));
+    if (adminSockets.has(socket.id)) {
+      const cleanText = (text || '').trim().substring(0, 100);
+      currentAnnouncement = cleanText;
+      io.emit('announcement', currentAnnouncement);
     }
   });
 
