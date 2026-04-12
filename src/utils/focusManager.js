@@ -2,67 +2,42 @@ class FocusManager {
   constructor() {
     this.status = 'focused'; 
     this.listeners = new Set();
-    this.distractedTimeout = null;
+    this.idleTimeout = null;
     
-    // Config: 포커스를 잃은 후 딴짓 상태로 변경되기까지의 시간 (1초로 단축하여 즉각 피드백)
-    this.DISTRACTED_TIME = 1000; 
+    // 1시간(3600초) 동안 아무 활동이 없으면 자리비움 처리
+    // 테스트: 10초 / 실서비스: 3600000
+    this.IDLE_TIME = 3600000;
+
+    this._boundHandler = this._resetIdle.bind(this);
   }
 
   start() {
     if (typeof window === 'undefined') return;
-
-    // Remove old listeners to be perfectly safe
     this.stop();
-    
-    document.addEventListener('visibilitychange', this.handleVisibility);
-    window.addEventListener('blur', this.handleBlur);
-    window.addEventListener('focus', this.handleFocus);
 
-    // 최초 상태 강제 포커싱
-    this.triggerFocused();
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+    events.forEach(e => window.addEventListener(e, this._boundHandler, { passive: true }));
+
+    // 최초 시작 시 집중 상태로 초기화
+    this._resetIdle();
   }
 
   stop() {
     if (typeof window === 'undefined') return;
-    
-    document.removeEventListener('visibilitychange', this.handleVisibility);
-    window.removeEventListener('blur', this.handleBlur);
-    window.removeEventListener('focus', this.handleFocus);
-
-    clearTimeout(this.distractedTimeout);
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+    events.forEach(e => window.removeEventListener(e, this._boundHandler));
+    clearTimeout(this.idleTimeout);
   }
 
-  handleVisibility = () => {
-    if (document.visibilityState === 'hidden') {
-      clearTimeout(this.distractedTimeout);
-      this.setStatus('distracted');
-    } else {
-      this.triggerFocused();
-    }
-  }
-
-  handleBlur = () => {
-    this.triggerDistracted();
-  }
-
-  handleFocus = () => {
-    this.triggerFocused();
-  }
-
-  triggerDistracted = () => {
-    // 딴짓 상태로 변경 예약
-    if (this.distractedTimeout || this.status === 'distracted') return;
-    
-    this.distractedTimeout = setTimeout(() => {
-      this.setStatus('distracted');
-    }, this.DISTRACTED_TIME);
-  }
-
-  triggerFocused = () => {
-    // 복귀 시 예약된 딴짓 취소 및 포커스 상태로 변경
-    clearTimeout(this.distractedTimeout);
-    this.distractedTimeout = null;
+  _resetIdle() {
+    // 활동 감지 시 집중 상태로 전환
+    clearTimeout(this.idleTimeout);
     this.setStatus('focused');
+
+    // N시간 뒤 자리비움
+    this.idleTimeout = setTimeout(() => {
+      this.setStatus('idle');
+    }, this.IDLE_TIME);
   }
 
   setStatus(newStatus) {

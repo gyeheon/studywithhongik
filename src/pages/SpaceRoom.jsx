@@ -5,6 +5,7 @@ import { io } from 'socket.io-client';
 
 const SERVER_URL = import.meta.env.PROD ? window.location.origin : 'http://localhost:3000';
 
+
 export default function SpaceRoom({ user, onLogout }) {
   const [status, setStatus] = useState(focusManager.getStatus());
   const [timePassed, setTimePassed] = useState(0);
@@ -57,7 +58,6 @@ export default function SpaceRoom({ user, onLogout }) {
     });
 
     const timerId = setInterval(() => {
-      // **Timer pause logic: Only increment if status is 'focused'**
       if (focusManager.getStatus() === 'focused') {
         setTimePassed(prev => prev + 1);
       }
@@ -70,8 +70,12 @@ export default function SpaceRoom({ user, onLogout }) {
   }, [socket]); // depend on socket to re-bind when socket changes
 
   const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
+    if (hrs > 0) {
+      return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
@@ -214,14 +218,6 @@ export default function SpaceRoom({ user, onLogout }) {
         );
       })}
 
-      {/* Warning Overlay when distracted */}
-      {status === 'distracted' && (
-        <div style={{
-          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-          background: 'rgba(255, 0, 0, 0.1)', pointerEvents: 'none', zIndex: 1,
-          animation: 'pulse-glow 2s infinite alternate'
-        }}></div>
-      )}
     </div>
   );
 }

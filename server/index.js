@@ -41,12 +41,32 @@ io.on('connection', (socket) => {
     socket.userId = userId; // Associate this socket with the user ID
 
     if (!users[userId]) {
+      // Avoid overlapping logic
+      let newX, newY;
+      let overlapping = true;
+      let attempts = 0;
+      while (overlapping && attempts < 50) {
+        newX = Math.random() * 80 + 10;
+        newY = Math.random() * 70 + 10;
+        overlapping = false;
+        for (const uid in users) {
+          const u = users[uid];
+          // Euclidean distance squared percentage
+          const distSq = Math.pow(u.x - newX, 2) + Math.pow(u.y - newY, 2);
+          if (distSq < 100) { // dist must be > 10%
+            overlapping = true;
+            break;
+          }
+        }
+        attempts++;
+      }
+
       // New user
       users[userId] = {
         ...userData,
         status: 'focused', 
-        x: Math.random() * 80 + 10, 
-        y: Math.random() * 70 + 10,
+        x: newX, 
+        y: newY,
         delay: Math.random() * 5,
         duration: Math.random() * 2 + 3,
         sockets: [socket.id] // Keep track of multiple tabs
