@@ -13,6 +13,13 @@ export default function SpaceRoom({ user, onLogout }) {
   const [socket, setSocket] = useState(null);
   const [users, setUsers] = useState([]);
   const [messageText, setMessageText] = useState('');
+  const [chatLog, setChatLog] = useState([]); // 채팅 로그
+  const [announcement, setAnnouncement] = useState('');
+  const [titleClicks, setTitleClicks] = useState(0);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPwInput, setAdminPwInput] = useState('');
+  const [adminMessage, setAdminMessage] = useState('');
 
   const activeCount = users.filter(u => u.status === 'focused').length;
 
@@ -40,6 +47,17 @@ export default function SpaceRoom({ user, onLogout }) {
 
     newSocket.on('users', (updatedUsers) => {
       setUsers(updatedUsers);
+    });
+
+    newSocket.on('chat', ({ nickname, message, timestamp }) => {
+      setChatLog(prev => [
+        ...prev.slice(-19), // 최대 20개 유지
+        { nickname, message, timestamp, id: timestamp + Math.random() }
+      ]);
+    });
+
+    newSocket.on('announcement', (text) => {
+      setAnnouncement(text);
     });
 
     return () => {
@@ -79,6 +97,32 @@ export default function SpaceRoom({ user, onLogout }) {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const handleTitleClick = () => {
+    setTitleClicks(prev => {
+      const next = prev + 1;
+      if (next >= 5) { setShowAdminPanel(true); return 0; }
+      return next;
+    });
+  };
+
+  const handleAdminAuth = (e) => {
+    e.preventDefault();
+    if (socket) {
+      socket.emit('adminAuth', adminPwInput, (ok) => {
+        if (ok) { setIsAdmin(true); setAdminPwInput(''); }
+        else { alert('비밀번호가 지세요!'); }
+      });
+    }
+  };
+
+  const handleAnnounce = (e) => {
+    e.preventDefault();
+    if (socket && adminMessage.trim()) {
+      socket.emit('announce', adminMessage);
+      setAdminMessage('');
+    }
+  };
+
   // We are part of the 'users' list returned by server, so we don't need to manually render "My Avatar"
   // However, we want to maybe highlight which bubble is ours.
   // We identify ourselves based on the globally unique `user.id`
@@ -86,6 +130,23 @@ export default function SpaceRoom({ user, onLogout }) {
 
   return (
     <div style={{ height: '100%', width: '100%', position: 'relative' }}>
+
+      {/* Global Announcement Banner */}
+      {announcement && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50,
+          background: 'linear-gradient(135deg, rgba(110,69,226,0.9), rgba(136,211,206,0.9))',
+          backdropFilter: 'blur(8px)', padding: '10px 50px 10px 20px',
+          color: 'white', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center',
+          boxShadow: '0 2px 20px rgba(136,211,206,0.4)'
+        }}>
+          📢 {announcement}
+          <button onClick={() => setAnnouncement('')} style={{
+            position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+            background: 'none', border: 'none', color: 'white', cursor: 'pointer', fontSize: '1rem'
+          }}>✕</button>
+        </div>
+      )}
 
       {/* Panel Toggle Button (When Closed) */}
       {!isPanelOpen && (
@@ -117,7 +178,7 @@ export default function SpaceRoom({ user, onLogout }) {
             <button onClick={() => setIsPanelOpen(false)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', padding: 0, display: 'flex' }} title="패널 숨기기">
               <ChevronLeft size={20} />
             </button>
-            내 우주선
+            <span onClick={handleTitleClick} style={{ cursor: 'default', userSelect: 'none' }}>내 우주선</span>
           </h2>
           <button onClick={onLogout} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer' }} title="퇴장하기">
             <LogOut size={20} />
@@ -217,6 +278,88 @@ export default function SpaceRoom({ user, onLogout }) {
           </div>
         );
       })}
+
+      {/* Chat Log - Bottom Left */}
+      {chatLog.length > 0 && (
+        <div style={{
+          position: 'absolute', bottom: '20px', left: '20px',
+          zIndex: 10, display: 'flex', flexDirection: 'column', gap: '4px',
+          maxWidth: '280px', pointerEvents: 'none'
+        }}>
+          {chatLog.map((entry, i) => {
+            const age = chatLog.length - 1 - i;
+            const opacity = Math.max(0.2, 0.85 - age * 0.06);
+            return (
+              <div key={entry.id} style={{
+                fontSize: '0.78rem', color: 'white',
+                opacity,
+                textShadow: '0 1px 4px rgba(0,0,0,0.8)',
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                transition: 'opacity 0.5s'
+              }}>
+                <span style={{ color: '#88d3ce', fontWeight: 'bold' }}>{entry.nickname}</span>
+                <span style={{ color: 'rgba(255,255,255,0.6)' }}>: </span>
+                {entry.message}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Admin Panel Modal */}
+      {showAdminPanel && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100vw', height: '100dvh',
+          background: 'rgba(0,0,0,0.75)', zIndex: 200,
+          display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }}>
+          <div className="glass-panel" style={{ width: '90%', maxWidth: '380px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0, color: 'white' }}>🛸 관리자 패널</h3>
+              <button onClick={() => { setShowAdminPanel(false); setAdminPwInput(''); }}
+                style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', fontSize: '1.2rem' }}>✕</button>
+            </div>
+
+            {!isAdmin ? (
+              <form onSubmit={handleAdminAuth}>
+                <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.9rem', marginTop: 0 }}>관리자 비밀번호를 입력하세요.</p>
+                <input
+                  type="password"
+                  value={adminPwInput}
+                  onChange={e => setAdminPwInput(e.target.value)}
+                  placeholder="비밀번호"
+                  className="space-input"
+                  autoFocus
+                />
+                <button type="submit" className="space-button">인증</button>
+              </form>
+            ) : (
+              <div>
+                <p style={{ color: '#88d3ce', fontSize: '0.9rem', marginTop: 0 }}>✅ 관리자 인증 완료</p>
+                <form onSubmit={handleAnnounce}>
+                  <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>전체 공지 (100자 이내)</label>
+                  <input
+                    type="text"
+                    value={adminMessage}
+                    onChange={e => setAdminMessage(e.target.value)}
+                    placeholder="모든 유저에게 표시됩니다"
+                    className="space-input"
+                    maxLength={100}
+                    autoFocus
+                  />
+                  <button type="submit" className="space-button">공지 전송</button>
+                </form>
+                <button
+                  onClick={() => { socket.emit('announce', ''); setAnnouncement(''); }}
+                  style={{ marginTop: '8px', width: '100%', padding: '8px', background: 'transparent',
+                    border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px',
+                    color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: '0.85rem' }}
+                >공지 지우기</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

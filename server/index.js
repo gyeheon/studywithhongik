@@ -32,6 +32,8 @@ const io = new Server(server, {
 const users = {};
 // Store message timeouts separately so they aren't broadcasted to clients
 const timeouts = {};
+// Track authenticated admin sockets
+const adminSockets = new Set();
 
 io.on('connection', (socket) => {
   console.log('connected:', socket.id);
@@ -90,16 +92,36 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('adminAuth', (pw, cb) => {
+    const ADMIN_PW = process.env.ADMIN_PASSWORD || 'skdmldkagh';
+    if (pw === ADMIN_PW) {
+      adminSockets.add(socket.id);
+      cb(true);
+    } else {
+      cb(false);
+    }
+  });
+
+  socket.on('announce', (text) => {
+    if (adminSockets.has(socket.id) && text && text.trim()) {
+      io.emit('announcement', text.trim().substring(0, 100));
+    }
+  });
+
   socket.on('sendMessage', (msg) => {
     const userId = socket.userId;
     if (userId && users[userId] && msg.trim()) {
-      users[userId].message = msg.substring(0, 30); // Max 30 chars
+      users[userId].message = msg.substring(0, 30);
       io.emit('users', Object.values(users));
+
+      // Also broadcast to chat log
+      io.emit('chat', {
+        nickname: users[userId].nickname,
+        message: msg.substring(0, 30),
+        timestamp: Date.now()
+      });
       
-      if (timeouts[userId]) {
-        clearTimeout(timeouts[userId]);
-      }
-      
+      if (timeouts[userId]) clearTimeout(timeouts[userId]);
       timeouts[userId] = setTimeout(() => {
         if (users[userId]) {
           delete users[userId].message;
@@ -112,6 +134,7 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     console.log('disconnected:', socket.id);
+    adminSockets.delete(socket.id);
     const userId = socket.userId;
     if (userId && users[userId]) {
       // Remove this specific tab
