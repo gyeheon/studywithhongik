@@ -39,6 +39,12 @@ io.on('connection', (socket) => {
   console.log('connected:', socket.id);
 
   socket.on('join', (userData) => {
+    const APP_VERSION = '1.0.0'; // Must match package.json
+    if (userData.version !== APP_VERSION) {
+      socket.emit('versionMismatch', { current: APP_VERSION });
+      return;
+    }
+
     const userId = userData.id; // Unique ID from localStorage
     socket.userId = userId; // Associate this socket with the user ID
 
@@ -67,6 +73,7 @@ io.on('connection', (socket) => {
       users[userId] = {
         ...userData,
         status: 'focused', 
+        statusMsg: userData.statusMsg || '',
         x: newX, 
         y: newY,
         delay: Math.random() * 5,
@@ -88,6 +95,14 @@ io.on('connection', (socket) => {
     const userId = socket.userId;
     if (userId && users[userId]) {
       users[userId].status = status;
+      io.emit('users', Object.values(users));
+    }
+  });
+
+  socket.on('updateStatusMsg', (statusMsg) => {
+    const userId = socket.userId;
+    if (userId && users[userId]) {
+      users[userId].statusMsg = statusMsg.substring(0, 20);
       io.emit('users', Object.values(users));
     }
   });

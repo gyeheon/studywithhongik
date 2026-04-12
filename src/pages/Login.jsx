@@ -11,6 +11,7 @@ export default function Login({ onLogin }) {
 
   const [nickname, setNickname] = useState('');
   const [department, setDepartment] = useState(departments[0]);
+  const [statusMsg, setStatusMsg] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -19,6 +20,7 @@ export default function Login({ onLogin }) {
     onLogin({
       nickname: nickname.trim(),
       department,
+      statusMsg: statusMsg.trim(),
       id: Date.now().toString(), // fake unique ID
       timestamp: Date.now()
     });
@@ -59,6 +61,18 @@ export default function Login({ onLogin }) {
                 <option key={d} value={d} style={{ color: 'black' }}>{d}</option>
               ))}
             </select>
+          </div>
+
+          <div style={{ textAlign: 'left' }}>
+            <label style={{ color: 'rgba(255,255,255,0.9)', fontSize: '0.9rem' }}>상태 메시지 (선택)</label>
+            <input
+              type="text"
+              className="space-input"
+              placeholder="예: 과제 폭발 중... 🤯"
+              value={statusMsg}
+              onChange={(e) => setStatusMsg(e.target.value)}
+              maxLength={20}
+            />
           </div>
 
           <button type="submit" className="space-button" style={{ marginTop: '1rem' }}>

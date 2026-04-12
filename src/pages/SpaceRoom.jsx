@@ -4,6 +4,7 @@ import { LogOut, Info, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { io } from 'socket.io-client';
 
 const SERVER_URL = import.meta.env.PROD ? window.location.origin : 'http://localhost:3000';
+const APP_VERSION = '1.0.0'; // Should match package.json
 
 
 export default function SpaceRoom({ user, onLogout }) {
@@ -14,6 +15,8 @@ export default function SpaceRoom({ user, onLogout }) {
   const [users, setUsers] = useState([]);
   const [messageText, setMessageText] = useState('');
   const [chatLog, setChatLog] = useState([]); // 채팅 로그
+  const [needsUpdate, setNeedsUpdate] = useState(false);
+  const [myStatusMsg, setMyStatusMsg] = useState(user.statusMsg || '');
   const [announcement, setAnnouncement] = useState('');
   const [titleClicks, setTitleClicks] = useState(0);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
@@ -41,8 +44,13 @@ export default function SpaceRoom({ user, onLogout }) {
       newSocket.emit('join', {
         id: user.id,
         nickname: user.nickname,
-        department: user.department
+        department: user.department,
+        version: APP_VERSION
       });
+    });
+
+    newSocket.on('versionMismatch', () => {
+      setNeedsUpdate(true);
     });
 
     newSocket.on('users', (updatedUsers) => {
@@ -184,10 +192,31 @@ export default function SpaceRoom({ user, onLogout }) {
             <LogOut size={20} />
           </button>
         </div>
-        <div style={{ marginTop: '1rem', color: 'rgba(255,255,255,0.9)' }}>
-          <div style={{ fontSize: '1.1rem' }}>{user.nickname}</div>
-          <div style={{ color: '#88d3ce', fontSize: '0.85rem', marginTop: '4px' }}>{user.department}</div>
-          <div style={{ marginTop: '12px', fontSize: '2rem', fontWeight: 'bold', color: 'white', letterSpacing: '2px' }}>
+      <form onSubmit={handleSendMessage} style={{ display: 'none' }}>
+        {/* Hidden form for potential expansion */}
+      </form>
+
+      <div style={{ marginTop: '1rem', color: 'rgba(255,255,255,0.9)' }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>{user.nickname}</div>
+        <div style={{ color: '#88d3ce', fontSize: '0.85rem', marginTop: '4px' }}>{user.department}</div>
+        
+        {/* Editable Status Message in Panel */}
+        <div style={{ marginTop: '12px' }}>
+          <input
+            type="text"
+            className="space-input"
+            value={myStatusMsg}
+            onChange={(e) => {
+              setMyStatusMsg(e.target.value);
+              if (socket) socket.emit('updateStatusMsg', e.target.value);
+            }}
+            placeholder="상태 메시지를 입력하세요"
+            style={{ margin: 0, padding: '6px 10px', fontSize: '0.75rem', height: '28px', background: 'rgba(255,255,255,0.05)' }}
+            maxLength={20}
+          />
+        </div>
+
+        <div style={{ marginTop: '12px', fontSize: '2rem', fontWeight: 'bold', color: 'white', letterSpacing: '2px' }}>
             {formatTime(timePassed)}
           </div>
           <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -275,6 +304,20 @@ export default function SpaceRoom({ user, onLogout }) {
             <div className="avatar-label" style={{ fontWeight: isMe ? 'bold' : 'normal' }}>
               {u.nickname}
             </div>
+            {u.statusMsg && (
+              <div style={{
+                fontSize: '0.65rem',
+                color: 'rgba(255,255,255,0.6)',
+                marginTop: '1px',
+                maxWidth: '100px',
+                textAlign: 'center',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}>
+                {u.statusMsg}
+              </div>
+            )}
           </div>
         );
       })}
@@ -358,6 +401,30 @@ export default function SpaceRoom({ user, onLogout }) {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Version Mismatch Overlay */}
+      {needsUpdate && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100vw', height: '100dvh',
+          background: 'rgba(0,0,0,0.95)', zIndex: 1000, display: 'flex',
+          flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          color: 'white', textAlign: 'center', padding: '20px'
+        }}>
+          <h1 style={{ fontSize: '3rem', marginBottom: '20px' }}>🚀</h1>
+          <h2>새로운 우주선이 도착했습니다!</h2>
+          <p style={{ color: 'rgba(255,255,255,0.7)', marginBottom: '30px' }}>
+            함게 공부 중인 학우들과의 원활한 통신을 위해<br/>
+            최신 버전으로 업데이트가 필요합니다.
+          </p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="space-button"
+            style={{ width: 'auto', padding: '12px 30px' }}
+          >
+            지금 업데이트 (새로고침)
+          </button>
         </div>
       )}
 
